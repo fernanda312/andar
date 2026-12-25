@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encomenda — ANDAR</title><meta name="description" content="ANDAR — sapatos masculinos de luxo em couro integral e shell cordovan: oxford, derby, loafers, dupla fivela e botas cosidos Goodyear. Preços em MT."><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%232a1810%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 text-anchor=%22middle%22 fill=%22%23c9a35f%22 font-family=%22Georgia%22>A</text></svg>">
+<link rel="stylesheet" href="style.css?v=andar1"></head><body>
+<header class="pagina"><button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+<div class="logo"><a href="index.html">ANDAR</a></div><div class="hspace"></div></header>
+<nav class="menu" id="menu"><button class="fechar" aria-label="Fechar">✕</button><small>ANDAR · SAPATARIA CLÁSSICA</small>
+<a href="index.html#loja">Coleção</a><a href="index.html#cordovan">Shell Cordovan</a><a href="index.html#atelier">O Atelier</a><a href="index.html#tamanhos">Guia de Tamanhos</a><a href="conta.html" id="loginBtn">Entrar</a><a href="chat.html">Chat</a><a href="encomenda.html">Encomenda<span id="encCount"></span></a></nav>
+
+<main class="pagina"><div class="wrap narrow2"><span class="eyebrow">A tua encomenda</span><h1>Confirmar encomenda</h1>
+<div id="itens"></div>
+<div class="line total-line"><span>Total</span><b id="total"></b></div>
+<form id="f"><label>Nome completo</label><input name="nome" required autocomplete="name">
+<label>Número de telemóvel</label><input name="tel" required inputmode="tel" placeholder="84 000 0000">
+<label>Morada de entrega</label><input name="morada" required placeholder="Bairro, cidade">
+<label>Pagamento</label><select name="pay"><option>M-Pesa</option><option>e-Mola</option></select>
+<p class="pnota">O pagamento fica pendente: recebes o pedido no teu número e só confirmas com o PIN. Nada é cobrado agora.</p>
+<label>Notas (opcional)</label><textarea name="notas" rows="2" placeholder="Alguma preferência ou dúvida"></textarea>
+<button class="btn big" id="confirmar">Confirmar encomenda</button>
+<p id="msg" class="estado"></p></form></div></main>
+
+<footer><div class="flogo">ANDAR</div><p class="fsub">Sapataria clássica masculina<br>Couro integral · Cosido Goodyear · Entrega em todo o país</p>
+<div class="flinks"><a href="index.html#loja">Coleção</a><a href="conta.html">Conta</a><a href="chat.html">Chat</a><a href="encomenda.html">Encomenda</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a></div>
+<p class="fcopy">© 2026 ANDAR. Todos os direitos reservados.</p></footer>
+<script src="img-1.js?v=andar1"></script><script src="img-2.js?v=andar1"></script><script src="img-3.js?v=andar1"></script><script src="img-4.js?v=andar1"></script><script src="produtos.js?v=andar1"></script><script src="supabase.js?v=andar1"></script><script src="app.js?v=andar1"></script>
+<script>
+function desenhar(){var c=carrinho();var t=0;
+itens.innerHTML=c.length?c.map(function(i,idx){var p=PRODUTOS.find(function(x){return x.id===i.id});if(!p)return '';
+t+=p.preco*i.q;
+return '<div class="line"><span><b>'+p.nome+'</b>'+(i.tam?'<br><small>Tamanho '+i.tam+'</small>':'')+
+'<br><small>'+fmt(p.preco)+' × '+i.q+'</small></span><span class="qtd"><button type="button" class="btn small ghost" onclick="mudar('+idx+',-1)">−</button> '+
+'<button type="button" class="btn small ghost" onclick="mudar('+idx+',1)">+</button> <b>'+fmt(p.preco*i.q)+'</b></span></div>'}).join('')
+:'<p>A encomenda está vazia. <a href="index.html#loja"><u>Ver a coleção</u></a></p>';
+total.textContent=fmt(t);return t;}
+function mudar(idx,d){var c=carrinho();if(c[idx]){c[idx].q+=d;if(c[idx].q<1)c.splice(idx,1);}guardar(c);desenhar();}
+desenhar();
+f.onsubmit=async function(e){e.preventDefault();
+if(!logado()){msg.textContent='Entra na tua conta para confirmar a encomenda.';pedirLogin('encomenda.html');return;}
+var c=carrinho();if(!c.length){msg.textContent='A encomenda está vazia.';return;}
+var fd=new FormData(f);
+if(!String(fd.get('nome')||'').trim()){msg.textContent='Escreve o teu nome completo.';return;}
+var tel=String(fd.get('tel')).replace(/\D/g,'').replace(/^258/,'');
+if(!/^8[2-7]\d{7}$/.test(tel)){msg.textContent='Número inválido. Escreve um número moçambicano de 9 dígitos.';return;}
+confirmar.disabled=true;confirmar.textContent='A enviar…';
+var items=c.map(function(i){var p=PRODUTOS.find(function(x){return x.id===i.id});
+return {id:p.id,nome:p.nome+(i.tam?' — Tamanho '+i.tam:''),qtd:i.q,preco:p.preco};});
+try{var n=await saveOrder(items,fd.get('nome'),tel,localStorage.andar_email||'',desenhar(),fd.get('pay'),fd.get('notas'),fd.get('morada'));
+localStorage.andar_cart='[]';contar();desenhar();
+msg.innerHTML='Encomenda <b>'+n+'</b> registada e pendente de pagamento. Vais receber o pedido '+fd.get('pay')+
+' no número '+tel+' para confirmares com o PIN. Obrigado.';f.reset();}
+catch(err){msg.textContent='Não foi possível enviar: '+err.message;}
+confirmar.disabled=false;confirmar.textContent='Confirmar encomenda';};
+</script></body></html>

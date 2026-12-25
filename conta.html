@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conta — ANDAR</title><meta name="description" content="ANDAR — sapatos masculinos de luxo em couro integral e shell cordovan: oxford, derby, loafers, dupla fivela e botas cosidos Goodyear. Preços em MT."><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%232a1810%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 text-anchor=%22middle%22 fill=%22%23c9a35f%22 font-family=%22Georgia%22>A</text></svg>">
+<link rel="stylesheet" href="style.css?v=andar1"></head><body>
+<header class="pagina"><button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+<div class="logo"><a href="index.html">ANDAR</a></div><div class="hspace"></div></header>
+<nav class="menu" id="menu"><button class="fechar" aria-label="Fechar">✕</button><small>ANDAR · SAPATARIA CLÁSSICA</small>
+<a href="index.html#loja">Coleção</a><a href="index.html#cordovan">Shell Cordovan</a><a href="index.html#atelier">O Atelier</a><a href="index.html#tamanhos">Guia de Tamanhos</a><a href="conta.html" id="loginBtn">Entrar</a><a href="chat.html">Chat</a><a href="encomenda.html">Encomenda<span id="encCount"></span></a></nav>
+
+<main class="pagina"><div class="wrap narrow"><span class="eyebrow">A tua conta</span><h1>Entrar ou criar conta</h1>
+<p class="sub">Com conta vês as tuas encomendas, falas no chat e acompanhas a entrega.</p>
+<p id="estado" class="estado"></p>
+<form id="f"><label>E-mail</label><input name="email" type="email" required autocomplete="email">
+<label>Senha</label><input name="senha" type="password" required minlength="6" autocomplete="current-password">
+<button class="btn big">Entrar</button>
+<button class="btn ghost big" type="button" id="criar">Criar conta</button></form>
+<p id="msg" class="estado"></p><div id="hist"></div>
+<div id="acoes" style="display:none"><a class="btn" href="encomenda.html">A minha encomenda</a>
+<a class="btn ghost" href="chat.html">Chat</a><button class="btn ghost" id="sair">Sair</button></div>
+</div></main>
+
+<footer><div class="flogo">ANDAR</div><p class="fsub">Sapataria clássica masculina<br>Couro integral · Cosido Goodyear · Entrega em todo o país</p>
+<div class="flinks"><a href="index.html#loja">Coleção</a><a href="conta.html">Conta</a><a href="chat.html">Chat</a><a href="encomenda.html">Encomenda</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a></div>
+<p class="fcopy">© 2026 ANDAR. Todos os direitos reservados.</p></footer>
+<script src="img-1.js?v=andar1"></script><script src="img-2.js?v=andar1"></script><script src="img-3.js?v=andar1"></script><script src="img-4.js?v=andar1"></script><script src="produtos.js?v=andar1"></script><script src="supabase.js?v=andar1"></script><script src="app.js?v=andar1"></script>
+<script>
+var next=new URLSearchParams(location.search).get('next');
+if(['encomenda.html','chat.html','admin.html','conta.html','index.html'].indexOf(next)<0)next=null;
+var busy=false;
+async function auth(tipo){if(busy)return;busy=true;var fd=new FormData(f);
+var email=String(fd.get('email')||'').trim(),senha=fd.get('senha');
+if(!email||!senha){msg.textContent='Escreve o e-mail e a senha.';busy=false;return;}
+try{var r=await api('/auth/v1/'+(tipo==='criar'?'signup':'token?grant_type=password'),'POST',{email:email,password:senha});
+if(r&&r.access_token){localStorage.andar_token=r.access_token;localStorage.andar_email=email;
+msg.textContent='Sessão iniciada.';if(next){location.href=next;return;}mostrar();}
+else msg.textContent='Conta criada. Confirma o e-mail e depois entra com o teu e-mail e senha.';}
+catch(e){msg.textContent=/rate|limit/i.test(e.message)?'Muitas tentativas agora. Espera um pouco e tenta outra vez.'
+:/invalid|credentials/i.test(e.message)?'E-mail ou senha incorretos. Confere e tenta outra vez.'
+:/already|registered/i.test(e.message)?'Este e-mail já tem conta. Entra com a tua senha.'
+:'Não foi possível: '+e.message;}finally{busy=false;}}
+f.onsubmit=function(e){e.preventDefault();auth('entrar')};
+criar.onclick=function(){auth('criar')};
+sair.onclick=function(){localStorage.removeItem('andar_token');localStorage.removeItem('andar_email');
+localStorage.removeItem('andar_conv');location.reload();};
+async function mostrar(){if(!logado())return;estado.textContent='Sessão: '+localStorage.andar_email;
+acoes.style.display='flex';f.style.display='none';
+try{var rows=await api('/rest/v1/site_orders?site=eq.andar&email=eq.'+encodeURIComponent(localStorage.andar_email)+'&order=created_at.desc','GET',null,localStorage.andar_token);
+hist.innerHTML='<h2 class="histh">As minhas encomendas</h2>'+((rows||[]).map(function(r){
+return '<div class="line"><span>'+String(r.order_number).replace(/</g,'&lt;')+'</span><b>'+fmt(r.total)+' — '+String(r.status).replace(/</g,'&lt;')+'</b></div>'}).join('')||'<p>Sem encomendas ainda.</p>');}catch(e){}}
+mostrar();
+</script></body></html>
